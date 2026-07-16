@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pipeline Restraint Locator — CMP</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@300;400;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap');
+:root{
+  --bg:#F5F6F8;--surface:#FFFFFF;--surface2:#F0F2F6;
+  --border:#D9D9D7;--border-mid:#C0C4CC;
+  --cmp-red:#E31B23;--dark-blue:#182C69;--blue:#527FC0;--teal:#4CC2C5;
+  --dark-green:#377731;--light-green:#C3CE94;--forest:#798C6C;
+  --coal:#3A3A3A;--cool-grey:#D9D9D7;
+  --warn:#f5a623;
+  --mono:'IBM Plex Mono',monospace;
+  --sans:'Nunito Sans',system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--coal);font-family:var(--sans);font-size:13px;min-height:100vh;}
+
+/* ── HEADER ── */
+header{background:var(--dark-blue);border-bottom:3px solid var(--cmp-red);padding:0 20px;display:flex;align-items:stretch;height:52px;}
+.header-logo{display:flex;align-items:center;padding-right:18px;border-right:1px solid rgba(255,255,255,0.15);margin-right:16px;}
+.header-text{display:flex;flex-direction:column;justify-content:center;gap:1px;}
+header h1{font-size:13px;font-weight:700;color:rgba(255,255,255,0.92);}
+header p{font-size:10px;color:rgba(255,255,255,0.45);font-family:var(--mono);}
+.badge{margin-left:auto;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);color:var(--teal);font-family:var(--mono);font-size:9px;padding:3px 8px;border-radius:2px;letter-spacing:.06em;align-self:center;}
+
+/* ── LAYOUT ── */
+.layout{display:grid;grid-template-columns:310px 1fr;height:calc(100vh - 52px);}
+
+/* ── LEFT PANEL ── */
+.left{background:var(--surface);border-right:1px solid var(--border);overflow-y:auto;display:flex;flex-direction:column;}
+.ps{border-bottom:1px solid var(--border);padding:14px;}
+.ps h3{font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--dark-blue);margin-bottom:10px;padding-bottom:5px;border-bottom:2px solid var(--teal);display:inline-block;}
+.field{margin-bottom:9px;}
+.field label{display:block;font-size:10px;color:#6B7280;font-weight:600;margin-bottom:3px;}
+.field input,.field select{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--coal);font-family:var(--mono);font-size:11px;padding:5px 8px;border-radius:2px;outline:none;transition:border-color .15s;}
+.field input:focus,.field select:focus{border-color:var(--dark-blue);box-shadow:0 0 0 2px rgba(24,44,105,.1);}
+.fr{display:grid;grid-template-columns:1fr 1fr;gap:7px;}
+textarea{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--coal);font-family:var(--mono);font-size:10px;padding:7px;border-radius:2px;resize:vertical;outline:none;line-height:1.7;min-height:170px;}
+textarea:focus{border-color:var(--dark-blue);}
+.btn-p{width:100%;background:var(--dark-blue);color:#fff;font-family:var(--sans);font-weight:700;font-size:12px;padding:10px;border:none;border-radius:2px;cursor:pointer;transition:background .15s;letter-spacing:.04em;text-transform:uppercase;}
+.btn-p:hover{background:var(--blue);}
+.btn-p:disabled{background:var(--cool-grey);color:#6B7280;cursor:not-allowed;}
+.btn-s{background:var(--surface2);color:var(--coal);border:1px solid var(--border);font-family:var(--sans);font-size:10px;font-weight:600;padding:5px 10px;border-radius:2px;cursor:pointer;transition:all .12s;}
+.btn-s:hover{border-color:var(--dark-blue);color:var(--dark-blue);}
+.info-box{background:rgba(76,194,197,.07);border:1px solid rgba(76,194,197,.3);border-left:3px solid var(--teal);border-radius:2px;padding:8px 10px;font-size:10px;line-height:1.5;color:#6B7280;margin-bottom:9px;}
+.info-box strong{color:var(--coal);}
+.status{font-size:10px;color:#6B7280;text-align:center;margin-bottom:6px;min-height:14px;}
+.progress-wrap{background:var(--surface2);border-radius:2px;height:3px;overflow:hidden;display:none;margin-top:5px;}
+.progress-bar{height:100%;background:var(--dark-blue);width:0%;transition:width .15s;}
+
+/* ── RIGHT PANEL ── */
+.right{display:flex;flex-direction:column;overflow:hidden;}
+.tabs{display:flex;background:var(--surface);border-bottom:2px solid var(--border);padding:0 14px;flex-shrink:0;}
+.tab{padding:12px 16px;font-size:10px;font-weight:700;color:#6B7280;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px;transition:all .15s;white-space:nowrap;text-transform:uppercase;letter-spacing:.06em;}
+.tab:hover{color:var(--dark-blue);}
+.tab.active{color:var(--dark-blue);border-bottom-color:var(--cmp-red);}
+.tab-content{flex:1;overflow:hidden;}
+.tab-pane{display:none;height:100%;overflow-y:auto;padding:14px;}
+.tab-pane.active{display:block;}
+#chart-pane{padding:0;overflow:hidden;}
+#chart-pane.active{display:flex;flex-direction:column;}
+
+/* ── CHART ── */
+.chart-toolbar{display:flex;gap:8px;align-items:center;padding:7px 14px;flex-wrap:wrap;background:var(--surface2);border-bottom:1px solid var(--border);flex-shrink:0;}
+.li{display:flex;align-items:center;gap:4px;font-size:9px;color:#6B7280;}
+.ld{width:16px;height:3px;border-radius:1px;}
+.divv{width:1px;height:12px;background:var(--border);flex-shrink:0;}
+#chart-info{margin-left:auto;font-size:10px;color:#6B7280;}
+#chart-container{flex:1;position:relative;overflow:hidden;background:var(--bg);}
+canvas{display:block;}
+
+/* ── SUMMARY CARDS ── */
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px;}
+.kc{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--blue);border-radius:2px;padding:11px 13px;}
+.kc.hi{border-left-color:var(--dark-blue);}
+.kc.warn{border-left-color:var(--cmp-red);}
+.kl{font-size:9px;color:#6B7280;letter-spacing:.07em;text-transform:uppercase;margin-bottom:4px;font-weight:700;}
+.kv{font-family:var(--mono);font-size:18px;font-weight:600;color:var(--coal);}
+.kv.b{color:var(--dark-blue);}
+.ks{font-size:9px;color:#6B7280;margin-top:2px;}
+
+/* ── RESTRAINT TABLE ── */
+.rtable{width:100%;border-collapse:collapse;font-size:11px;}
+.rtable th{background:var(--dark-blue);color:#fff;font-size:9px;letter-spacing:.07em;text-transform:uppercase;text-align:left;padding:7px 9px;border-bottom:2px solid var(--cmp-red);position:sticky;top:0;z-index:1;font-weight:700;}
+.rtable td{padding:6px 9px;border-bottom:1px solid var(--border);font-family:var(--mono);vertical-align:middle;color:var(--coal);}
+.rtable tr:nth-child(even) td{background:var(--surface2);}
+.rtable tr:hover td{background:rgba(24,44,105,.04);}
+.rtable tfoot td{background:var(--surface2);font-weight:700;border-top:2px solid var(--dark-blue);color:var(--dark-blue);}
+
+/* ── RESTRAINT TYPE PILLS ── */
+.gp{display:inline-block;padding:2px 6px;border-radius:2px;font-size:9px;font-weight:700;font-family:var(--mono);}
+.g-none{background:#e6f4e6;color:#377731;}
+.g-ts  {background:#e8f0fa;color:#182C69;}
+.g-bh  {background:#fef6e0;color:#92600a;}
+.g-enc {background:#fde8e8;color:#b91c1c;}
+.g-sp  {background:#f3e8ff;color:#7c3aed;}
+
+/* ── LOCATION TABLE ── */
+.warn-box{background:rgba(227,27,35,.05);border:1px solid rgba(227,27,35,.2);border-left:3px solid var(--cmp-red);border-radius:2px;padding:8px 10px;font-size:10px;line-height:1.5;color:#b91c1c;margin-bottom:9px;}
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:10px;color:#6B7280;text-align:center;}
+.empty-icon{font-size:36px;opacity:.25;}
+.empty-state h3{font-size:13px;color:var(--coal);font-weight:700;}
+.empty-state p{font-size:11px;max-width:280px;line-height:1.5;}
+.export-btn{display:flex;gap:7px;margin-bottom:13px;}
+
+/* ── TOOLTIP ── */
+.tip-wrap{display:inline-flex;align-items:center;margin-left:4px;vertical-align:middle;}
+.tip-btn{width:14px;height:14px;border-radius:50%;background:var(--blue);color:#fff;font-size:9px;font-weight:700;border:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;line-height:1;flex-shrink:0;}
+.tip-btn:hover{background:var(--dark-blue);}
+#tip-g{display:none;position:fixed;background:var(--dark-blue);color:#fff;font-size:10px;line-height:1.5;font-family:var(--sans);padding:9px 12px;border-radius:3px;max-width:240px;z-index:99999;box-shadow:0 4px 20px rgba(24,44,105,.3);pointer-events:none;}
+#tip-g::before{content:'';position:absolute;right:100%;top:14px;border:5px solid transparent;border-right-color:var(--dark-blue);}
+.lbl-tip{display:flex;align-items:center;gap:0;margin-bottom:3px;}
+.lbl-tip span{font-size:10px;color:#6B7280;font-weight:600;}
+
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+</style>
+</head>
+<body>
+<div id="tip-g"></div>
+
+<header>
+  <div class="header-logo">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 406" height="26" style="fill:#fff;display:block;">
+      <path d="M284.18,298.97h-130.72C68.84,298.97,0,231.93,0,149.53S68.84.1,153.46.1h130.72c12.26,0,22.2,9.68,22.2,21.61s-9.94,21.62-22.2,21.62h-130.72c-60.14,0-109.06,47.64-109.06,106.2s48.92,106.21,109.06,106.21h130.72c12.26,0,22.2,9.68,22.2,21.61s-9.94,21.62-22.2,21.62M903.46,185.52c52.5,0,95.2-41.59,95.2-92.71S955.96.1,903.46.1h-185.6c-12.26,0-22.21,9.68-22.21,21.61s9.94,21.62,22.21,21.62h185.6c28.02,0,50.8,22.19,50.8,49.47s-22.79,49.47-50.8,49.47h-185.6c-12.26,0-22.21,9.68-22.21,21.61s9.94,21.62,22.21,21.62h185.6M370.85,298.97c12.26,0,22.2-9.68,22.2-21.62V21.71c0-11.93-9.94-21.61-22.2-21.61s-22.2,9.68-22.2,21.61v255.64c0,11.94,9.94,21.62,22.2,21.62M501.52,298.97c12.26,0,22.2-9.68,22.2-21.62V21.71c0-11.93-9.94-21.61-22.2-21.61s-22.2,9.68-22.2,21.61v255.64c0,11.94,9.94,21.62,22.2,21.62M632.2,298.97c12.26,0,22.2-9.68,22.2-21.62V21.71c0-11.93-9.94-21.61-22.2-21.61s-22.2,9.68-22.2,21.61v255.64c0,11.94,9.94,21.62,22.2,21.62"/>
+    </svg>
+  </div>
+  <div class="header-text">
+    <h1>Pipeline Restraint Locator</h1>
+    <p>Table 7.5 AS/NZS 2566.2 — Trenchstop, Bulkhead &amp; Encasement positions</p>
+  </div>
+  <div class="badge">TABLE 7.5</div>
+</header>
+
+<div class="layout">
+
+<!-- ── LEFT PANEL ── -->
+<div class="left">
+
+  <div class="ps">
+    <h3>Pipe Parameters</h3>
+    <div class="fr">
+      <div class="field"><label>DN (mm)</label><input type="number" id="dn" value="300"></div>
+      <div class="field"><label>Std Pipe Length L (m)</label><input type="number" id="pipeLen" value="6" step="0.5"></div>
+    </div>
+    <div class="fr">
+      <div class="field"><label>Pipe OD (m)</label><input type="number" id="pipeOD" value="0.324" step="0.001"></div>
+      <div class="field"><label>Min Cover (m)</label><input type="number" id="minCover" value="0.6" step="0.05"></div>
+    </div>
+  </div>
+
+  <div class="ps">
+    <h3>Pipeline — Chainage &amp; Invert Level</h3>
+    <div class="info-box">
+      Paste <strong>chainage, invert RL</strong> — one row per grade-break point (pipe start, end and any intermediate break points). The tool calculates grade between consecutive points and places restraints per Table 7.5.<br><br>
+      Format: <strong>0, 95.400</strong>
+    </div>
+    <textarea id="pipeInput" placeholder="0, 95.400&#10;50, 93.900&#10;120, 88.200&#10;200, 82.000&#10;..."></textarea>
+    <div style="margin-top:6px;display:flex;gap:5px;">
+      <button class="btn-s" onclick="loadSample()">⟳ Sample data</button>
+      <button class="btn-s" onclick="document.getElementById('pipeInput').value=''">Clear</button>
+    </div>
+  </div>
+
+  <div class="ps" style="margin-top:auto;">
+    <div class="status" id="status"></div>
+    <div class="progress-wrap" id="pw"><div class="progress-bar" id="pb"></div></div>
+    <button class="btn-p" id="runBtn" onclick="run()" style="margin-top:8px;">▶  Calculate Restraint Locations</button>
+  </div>
+
+</div><!-- /left -->
+
+<!-- ── RIGHT PANEL ── -->
+<div class="right">
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('chart-pane',this)">Long Section</div>
+    <div class="tab" onclick="switchTab('table-pane',this)">Restraint Schedule</div>
+    <div class="tab" onclick="switchTab('segments-pane',this)">Segment Summary</div>
+  </div>
+  <div class="tab-content">
+
+    <!-- LONG SECTION CHART -->
+    <div class="tab-pane active" id="chart-pane">
+      <div class="chart-toolbar">
+        <div class="li"><div class="ld" style="background:#527FC0;height:3px;"></div>Pipe invert</div>
+        <div class="divv"></div>
+        <div class="li"><div class="ld" style="background:#182C69;"></div>Trenchstop</div>
+        <div class="li"><div class="ld" style="background:#f5a623;"></div>Bulkhead</div>
+        <div class="li"><div class="ld" style="background:#E31B23;"></div>Encasement</div>
+        <div class="li"><div class="ld" style="background:#377731;"></div>No restraint</div>
+        <div id="chart-info"></div>
+      </div>
+      <div id="chart-container">
+        <div class="empty-state" id="chartEmpty">
+          <div class="empty-icon">📐</div>
+          <h3>No data yet</h3>
+          <p>Paste your chainage and invert levels, then click Calculate.</p>
+        </div>
+        <canvas id="cv"></canvas>
+      </div>
+    </div>
+
+    <!-- RESTRAINT SCHEDULE -->
+    <div class="tab-pane" id="table-pane">
+      <div class="empty-state" id="tableEmpty">
+        <div class="empty-icon">📋</div>
+        <h3>No results yet</h3>
+        <p>Run the calculator to generate the restraint schedule.</p>
+      </div>
+      <div id="tableContent" style="display:none;">
+        <div class="kpi-row" id="kpiRow"></div>
+        <div id="warnArea"></div>
+        <div class="export-btn">
+          <button class="btn-s" onclick="exportCSV()">Export CSV</button>
+          <div style="margin-left:auto;font-size:10px;color:#6B7280;" id="tableCaption"></div>
+        </div>
+        <table class="rtable" id="restTable">
+          <thead><tr>
+            <th>#</th>
+            <th>Type</th>
+            <th>Chainage (m)</th>
+            <th>Invert RL (m)</th>
+            <th>Depth (m)</th>
+            <th>Segment Grade</th>
+            <th>Spacing (m)</th>
+          </tr></thead>
+          <tbody id="restBody"></tbody>
+          <tfoot id="restFoot"></tfoot>
+        </table>
+      </div>
+    </div>
+
+    <!-- SEGMENT SUMMARY -->
+    <div class="tab-pane" id="segments-pane">
+      <div class="empty-state" id="segEmpty">
+        <div class="empty-icon">📊</div>
+        <h3>No results yet</h3>
+        <p>Run the calculator to see segment-by-segment breakdown.</p>
+      </div>
+      <div id="segContent" style="display:none;">
+        <table class="rtable" id="segTable">
+          <thead><tr>
+            <th>Seg.</th>
+            <th>Ch. Start (m)</th>
+            <th>Ch. End (m)</th>
+            <th>Length (m)</th>
+            <th>Inv. Start</th>
+            <th>Inv. End</th>
+            <th>Grade (%)</th>
+            <th>1:N</th>
+            <th>Restraint Type</th>
+            <th>Spacing (m)</th>
+            <th>Count</th>
+
+          </tr></thead>
+          <tbody id="segBody"></tbody>
+          <tfoot id="segFoot"></tfoot>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+</div><!-- /layout -->
+
+<script>
+// ═══════════════════════════════════════════════
+// TOOLTIP
+// ═══════════════════════════════════════════════
+(function(){
+  const tip=document.getElementById('tip-g');
+  let hide;
+  document.addEventListener('mouseover',e=>{
+    const b=e.target.closest('.tip-btn');
+    if(!b||!b.dataset.tip) return;
+    clearTimeout(hide);
+    const r=b.getBoundingClientRect();
+    tip.textContent=b.dataset.tip;
+    tip.style.display='block';
+    const left=r.right+8;
+    const top=Math.max(8,Math.min(r.top+r.height/2-14,window.innerHeight-80));
+    tip.style.left=left+'px';tip.style.top=top+'px';
+  });
+  document.addEventListener('mouseout',e=>{
+    if(!e.target.closest('.tip-btn')) return;
+    hide=setTimeout(()=>tip.style.display='none',80);
+  });
+})();
+
+// ═══════════════════════════════════════════════
+// TABLE 7.5 LOGIC
+// ═══════════════════════════════════════════════
+function getRestraint(g){
+  if(g<5)    return {type:'None',       cls:'g-none', label:'No restraint'};
+  if(g<15)   return {type:'Trenchstop', cls:'g-ts',   label:'Trenchstop'};
+  if(g<30)   return {type:'Bulkhead',   cls:'g-bh',   label:'Concrete Bulkhead'};
+  if(g<=50)  return {type:'Encasement', cls:'g-enc',  label:'Conc. Encasement + Bulkhead'};
+  return            {type:'Special',    cls:'g-sp',   label:'Special Design Required'};
+}
+
+function getSpacing(g, L){
+  if(g<5)    return null;
+  if(g<15)   return 100/g;
+  if(g<30)   return Math.min(L*100/g, 450);
+  if(g<=50)  return 100/g;
+  return null;
+}
+
+// Place restraints along a segment and return their exact chainages
+function placeRestraints(chStart, chEnd, invStart, invEnd, grade, pipeLen, r){
+  const len = chEnd - chStart;
+  const locations = [];
+
+  if(r.type === 'None' || r.type === 'Special') return locations;
+
+  const spacing = getSpacing(grade, pipeLen);
+  if(!spacing || spacing <= 0) return locations;
+
+  // For encasement + bulkhead: bulkheads at standard spacing, encasement is continuous
+  // For trenchstops / bulkheads: evenly spaced within the segment
+  // Place first restraint at spacing/2 from start (centred distribution), 
+  // then every 'spacing' metres. This avoids clustering at segment ends.
+  // Alternative approach used by many practitioners: first at spacing from start
+  // We use: place starting at 'spacing' from upstream end, then every 'spacing'
+  let pos = spacing;
+  while(pos <= len){
+    const ch = chStart + pos;
+    const t = pos / len;
+    const inv = invStart + (invEnd - invStart) * t;
+    locations.push({ ch: Math.round(ch*1000)/1000, inv: Math.round(inv*1000)/1000, spacing });
+    pos += spacing;
+  }
+
+  return locations;
+}
+
+// ═══════════════════════════════════════════════
+// GLOBALS
+// ═══════════════════════════════════════════════
+let _segments = [], _restraints = [], _breakPts = [];
+
+// ═══════════════════════════════════════════════
+// MAIN CALCULATION
+// ═══════════════════════════════════════════════
+function run(){
+  const btn=document.getElementById('runBtn');
+  btn.disabled=true;
+  setStatus('Parsing input...');
+
+  const pipeLen  = +document.getElementById('pipeLen').value  || 6;
+  const minCover = +document.getElementById('minCover').value || 0.6;
+  const pipeOD   = +document.getElementById('pipeOD').value   || 0.324;
+
+  // Parse input
+  const lines = document.getElementById('pipeInput').value.trim().split('\n');
+  const pts = lines.map(l=>{
+    const p=l.trim().split(/[\t,]+/);
+    return p.length>=2?{ch:+p[0],inv:+p[1]}:null;
+  }).filter(p=>p&&!isNaN(p.ch)&&!isNaN(p.inv)).sort((a,b)=>a.ch-b.ch);
+
+  if(pts.length<2){
+    setStatus('⚠ Need at least 2 chainage/invert points.',true);
+    btn.disabled=false; return;
+  }
+  _breakPts = pts;
+
+  // Build segments
+  const segments=[], allRestraints=[];
+  let totalTS=0, totalBH=0, totalEncLen=0, totalSpecial=0;
+
+  for(let i=0;i<pts.length-1;i++){
+    const a=pts[i], b=pts[i+1];
+    const len=b.ch-a.ch;
+    if(len<=0) continue;
+
+    const drop = a.inv - b.inv;
+    const grade = (drop/len)*100;
+    const r = getRestraint(grade);
+    const spacing = getSpacing(grade, pipeLen);
+
+    // Count
+    let count=0;
+    let locations=[];
+
+    if(r.type==='None'){
+      count=0;
+    } else if(r.type==='Special'){
+      count=1; totalSpecial++;
+      // Mark entire segment as special — no individual locations
+      locations=[{ch:(a.ch+b.ch)/2, inv:(a.inv+b.inv)/2, special:true}];
+    } else {
+      locations = placeRestraints(a.ch, b.ch, a.inv, b.inv, grade, pipeLen, r);
+      count = locations.length;
+
+
+      if(r.type==='Trenchstop')   totalTS  += count;
+      if(r.type==='Bulkhead')     totalBH  += count;
+      if(r.type==='Encasement') { totalBH  += count; totalEncLen += len; }
+    }
+
+    segments.push({
+      no: i+1, chStart:a.ch, chEnd:b.ch, len,
+      invStart:a.inv, invEnd:b.inv, grade, r, spacing, count, locations
+    });
+
+    // Push individual restraint locations into master list
+    locations.forEach((loc,li)=>{
+      allRestraints.push({
+        no: allRestraints.length+1,
+        type: r.type, cls: r.cls, label: r.label,
+        ch: loc.ch, inv: loc.inv,
+        segNo: i+1, grade, spacing: spacing||0,
+        special: !!loc.special,
+      });
+    });
+  }
+
+  _segments = segments;
+  _restraints = allRestraints;
+
+  setStatus(`✓ ${allRestraints.length} restraint${allRestraints.length!==1?'s':''} placed across ${segments.length} segment${segments.length!==1?'s':''}`);
+  btn.disabled=false;
+
+  renderKPI({totalTS,totalBH,totalEncLen,totalSpecial,segments});
+  renderRestraintTable(allRestraints, segments);
+  renderSegmentTable(segments);
+  renderChart(segments, allRestraints, pts);
+  switchTab('chart-pane', document.querySelectorAll('.tab')[0]);
+}
+
+// ═══════════════════════════════════════════════
+// KPI CARDS
+// ═══════════════════════════════════════════════
+function renderKPI({totalTS,totalBH,totalEncLen,totalSpecial,segments}){
+  document.getElementById('kpiRow').innerHTML=`
+    <div class="kc hi">
+      <div class="kl">Segments</div>
+      <div class="kv b">${segments.length}</div>
+      <div class="ks">grade-break intervals</div>
+    </div>
+    <div class="kc">
+      <div class="kl">Trenchstops</div>
+      <div class="kv">${totalTS}</div>
+      <div class="ks">grade 5–14%</div>
+    </div>
+    <div class="kc">
+      <div class="kl">Bulkheads</div>
+      <div class="kv">${totalBH}</div>
+      <div class="ks">grade 15–50%</div>
+    </div>
+    <div class="kc ${totalSpecial>0?'warn':''}">
+      <div class="kl">Encasement / Special</div>
+      <div class="kv">${totalEncLen.toFixed(0)}m${totalSpecial>0?' + '+totalSpecial+' spec.':''}</div>
+      <div class="ks">grade 30–50% / &gt;50%</div>
+    </div>`;
+}
+
+// ═══════════════════════════════════════════════
+// RESTRAINT SCHEDULE TABLE
+// ═══════════════════════════════════════════════
+function renderRestraintTable(restraints, segments){
+  document.getElementById('tableEmpty').style.display='none';
+  document.getElementById('tableContent').style.display='block';
+
+  const warns=[];
+  segments.forEach(seg=>{
+    if(seg.grade>50) warns.push(`⚠ Segment ${seg.no} (Ch ${seg.chStart.toFixed(1)}–${seg.chEnd.toFixed(1)}m): grade ${seg.grade.toFixed(1)}% exceeds 50% — specialist design required per Table 7.5.`);
+    if(seg.grade<0)  warns.push(`⛔ Segment ${seg.no}: negative grade — pipe going uphill. Check invert levels.`);
+  });
+  const wa=document.getElementById('warnArea');
+  wa.innerHTML=warns.map(w=>`<div class="warn-box">${w}</div>`).join('');
+
+  document.getElementById('tableCaption').textContent=
+    `DN${document.getElementById('dn').value} · Pipe L=${document.getElementById('pipeLen').value}m · ${restraints.length} restraints`;
+
+  const tbody=document.getElementById('restBody');
+  tbody.innerHTML='';
+
+  // Group by segment — insert segment header rows
+  segments.forEach(seg=>{
+    // Segment header row
+    const hdr=document.createElement('tr');
+    hdr.style.background='rgba(24,44,105,0.04)';
+    hdr.innerHTML=`
+      <td colspan="7" style="font-size:9px;font-weight:700;color:var(--dark-blue);letter-spacing:.06em;text-transform:uppercase;padding:5px 9px;">
+        Segment ${seg.no} — Ch ${seg.chStart.toFixed(3)} to ${seg.chEnd.toFixed(3)} m
+        · Grade <strong>${seg.grade.toFixed(2)}%</strong> (1:${seg.grade>0?(100/seg.grade).toFixed(0):'∞'})
+        · <span class="gp ${seg.r.cls}">${seg.r.label}</span>
+        ${seg.count>0?`· ${seg.count} unit${seg.count>1?'s':''}`:'· No restraint required'}
+      </td>`;
+    tbody.appendChild(hdr);
+
+    if(seg.r.type==='None'){
+      const nr=document.createElement('tr');
+      nr.innerHTML=`<td colspan="7" style="font-size:10px;color:#6B7280;font-style:italic;padding:4px 9px 6px;">No restraint required for this grade.</td>`;
+      tbody.appendChild(nr);
+    } else if(seg.r.type==='Encasement'){
+      // Encasement: show as a band + bulkheads
+      const er=document.createElement('tr');
+      er.innerHTML=`
+        <td style="color:#6B7280">—</td>
+        <td><span class="gp g-enc">Encasement (continuous)</span></td>
+        <td>${seg.chStart.toFixed(3)} – ${seg.chEnd.toFixed(3)}</td>
+        <td>${seg.invStart.toFixed(3)} – ${seg.invEnd.toFixed(3)}</td>
+        <td>—</td>
+        <td><span class="gp g-enc">${seg.grade.toFixed(2)}%</span></td>
+        <td>${seg.len.toFixed(1)}m continuous</td>`;
+      tbody.appendChild(er);
+      // Then the bulkhead positions
+      seg.locations.forEach((loc,li)=>{
+        const tr=document.createElement('tr');
+        tr.innerHTML=`
+          <td style="font-size:10px;color:#6B7280">${li+1}</td>
+          <td><span class="gp g-bh">Bulkhead</span></td>
+          <td>${loc.ch.toFixed(3)}</td>
+          <td>${loc.inv.toFixed(3)}</td>
+          <td>—</td>
+          <td><span class="gp g-enc">${seg.grade.toFixed(2)}%</span></td>
+          <td>@ spacing ${loc.spacing.toFixed(1)}m</td>`;
+        tbody.appendChild(tr);
+      });
+    } else if(seg.r.type==='Special'){
+      const sr=document.createElement('tr');
+      sr.innerHTML=`
+        <td>—</td>
+        <td><span class="gp g-sp">Special Design</span></td>
+        <td>${seg.chStart.toFixed(3)} – ${seg.chEnd.toFixed(3)}</td>
+        <td>${seg.invStart.toFixed(3)} – ${seg.invEnd.toFixed(3)}</td>
+        <td>—</td>
+        <td><span class="gp g-sp">${seg.grade.toFixed(2)}%</span></td>
+        <td>Grade &gt;50% — specialist design required per Table 7.5</td>`;
+      tbody.appendChild(sr);
+    } else {
+      // Trenchstop or Bulkhead — show individual locations
+      seg.locations.forEach((loc,li)=>{
+        const tr=document.createElement('tr');
+        tr.innerHTML=`
+          <td style="font-size:10px;color:#6B7280">${li+1}</td>
+          <td><span class="gp ${seg.r.cls}">${seg.r.type}</span></td>
+          <td>${loc.ch.toFixed(3)}</td>
+          <td>${loc.inv.toFixed(3)}</td>
+          <td>—</td>
+          <td><span class="gp ${seg.r.cls}">${seg.grade.toFixed(2)}%</span></td>
+          <td>@ ${loc.spacing.toFixed(1)}m spacing</td>`;
+        tbody.appendChild(tr);
+      });
+      if(seg.locations.length===0){
+        const nr=document.createElement('tr');
+        nr.innerHTML=`<td colspan="7" style="font-size:10px;color:#6B7280;font-style:italic;padding:4px 9px 6px;">Segment length shorter than first spacing interval — no restraints placed within this segment.</td>`;
+        tbody.appendChild(nr);
+      }
+    }
+  });
+
+  // Footer
+  document.getElementById('restFoot').innerHTML='';
+}
+
+// ═══════════════════════════════════════════════
+// SEGMENT SUMMARY TABLE
+// ═══════════════════════════════════════════════
+function renderSegmentTable(segments){
+  document.getElementById('segEmpty').style.display='none';
+  document.getElementById('segContent').style.display='block';
+  const tbody=document.getElementById('segBody');
+  tbody.innerHTML='';
+  segments.forEach(seg=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`
+      <td>${seg.no}</td>
+      <td>${seg.chStart.toFixed(3)}</td>
+      <td>${seg.chEnd.toFixed(3)}</td>
+      <td>${seg.len.toFixed(1)}</td>
+      <td>${seg.invStart.toFixed(3)}</td>
+      <td>${seg.invEnd.toFixed(3)}</td>
+      <td><span class="gp ${seg.r.cls}">${seg.grade.toFixed(2)}%</span></td>
+      <td style="font-size:10px;color:#6B7280">1:${seg.grade>0?(100/seg.grade).toFixed(0):'∞'}</td>
+      <td><span class="gp ${seg.r.cls}">${seg.r.label}</span></td>
+      <td>${seg.spacing?seg.spacing.toFixed(1)+'m':'—'}</td>
+      <td>${seg.count}</td>
+      <td>$${fmt(0)}</td>`;
+    tbody.appendChild(tr);
+  });
+  document.getElementById('segFoot').innerHTML=`
+    <tr>
+      <td colspan="11" style="text-align:right;">TOTAL</td>
+      <td>$${fmt(totCost)}</td>
+    </tr>`;
+}
+
+// ═══════════════════════════════════════════════
+// LONG SECTION CHART
+// ═══════════════════════════════════════════════
+const RCOLS={
+  None:'#377731', Trenchstop:'#182C69', Bulkhead:'#f5a623',
+  Encasement:'#E31B23', Special:'#7c3aed'
+};
+const RFILLS={
+  None:'rgba(55,119,49,0.07)', Trenchstop:'rgba(24,44,105,0.08)',
+  Bulkhead:'rgba(245,166,35,0.12)', Encasement:'rgba(227,27,35,0.10)',
+  Special:'rgba(124,58,237,0.10)'
+};
+
+function renderChart(segments, restraints, pts){
+  document.getElementById('chartEmpty').style.display='none';
+  const canvas=document.getElementById('cv');
+  const cont=document.getElementById('chart-container');
+  canvas.width=cont.clientWidth; canvas.height=cont.clientHeight;
+  const ctx=canvas.getContext('2d');
+  const W=canvas.width, H=canvas.height;
+
+  // Reserve bottom strip for restraint band
+  const BAND=26;
+  const pad={top:32,right:36,bottom:50+BAND,left:66};
+  const pw=W-pad.left-pad.right, ph=H-pad.top-pad.bottom;
+
+  // RL bounds
+  const allInvs=pts.map(p=>p.inv);
+  const minInv=Math.min(...allInvs)-0.5;
+  const maxInv=Math.max(...allInvs)+0.5;
+  const minCh=pts[0].ch, maxCh=pts[pts.length-1].ch;
+
+  const xp=ch=>pad.left+(ch-minCh)/(maxCh-minCh)*pw;
+  const yp=rl=>pad.top+(1-(rl-minInv)/(maxInv-minInv))*ph;
+  const stripTop=H-BAND-22;
+  const stripH=16;
+
+  // Background
+  ctx.fillStyle='#F5F6F8'; ctx.fillRect(0,0,W,H);
+
+  // Grid
+  ctx.strokeStyle='#D9D9D7'; ctx.lineWidth=1; ctx.setLineDash([3,4]);
+  const rlStep=niceStep((maxInv-minInv)/5);
+  for(let rl=Math.ceil(minInv/rlStep)*rlStep;rl<=maxInv;rl+=rlStep){
+    const y=yp(rl);
+    if(y<pad.top||y>H-pad.bottom) continue;
+    ctx.beginPath();ctx.moveTo(pad.left,y);ctx.lineTo(W-pad.right,y);ctx.stroke();
+    ctx.fillStyle='#6B7280';ctx.font='9px IBM Plex Mono,monospace';ctx.textAlign='right';
+    ctx.fillText(rl.toFixed(2),pad.left-4,y+3);
+  }
+  const chStep=niceStep((maxCh-minCh)/8);
+  for(let ch=Math.ceil(minCh/chStep)*chStep;ch<=maxCh;ch+=chStep){
+    const x=xp(ch);
+    ctx.beginPath();ctx.moveTo(x,pad.top);ctx.lineTo(x,H-pad.bottom);ctx.stroke();
+    ctx.fillStyle='#6B7280';ctx.font='9px IBM Plex Mono,monospace';ctx.textAlign='center';
+    ctx.fillText(ch.toFixed(0)+'m',x,H-pad.bottom+13);
+  }
+  ctx.setLineDash([]);
+
+  // Axis labels
+  ctx.fillStyle='#3A3A3A';ctx.font='10px Nunito Sans,sans-serif';ctx.textAlign='center';
+  ctx.fillText('Chainage (m)',W/2,H-3);
+  ctx.save();ctx.translate(12,pad.top+ph/2);ctx.rotate(-Math.PI/2);ctx.fillText('Invert RL (m AHD)',0,0);ctx.restore();
+
+  // ── Draw each segment ─────────────────────────────────────
+  segments.forEach(seg=>{
+    const x1=xp(seg.chStart), x2=xp(seg.chEnd);
+    const y1=yp(seg.invStart), y2=yp(seg.invEnd);
+    const col=RCOLS[seg.r.type]||'#527FC0';
+    const fill=RFILLS[seg.r.type]||'rgba(82,127,192,0.08)';
+
+    // Shaded area under pipe line
+    ctx.beginPath();
+    ctx.moveTo(x1,y1); ctx.lineTo(x2,y2);
+    ctx.lineTo(x2,H-pad.bottom); ctx.lineTo(x1,H-pad.bottom);
+    ctx.closePath(); ctx.fillStyle=fill; ctx.fill();
+
+    // Pipe invert line
+    ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2);
+    ctx.strokeStyle='#527FC0'; ctx.lineWidth=2.5; ctx.stroke();
+
+    // Grade label
+    const midX=xp((seg.chStart+seg.chEnd)/2);
+    const midY=yp((seg.invStart+seg.invEnd)/2)-9;
+    const glbl=`${seg.grade.toFixed(1)}%`;
+    ctx.font='bold 9px IBM Plex Mono,monospace';
+    const tw=ctx.measureText(glbl).width;
+    ctx.fillStyle='rgba(255,255,255,0.85)'; ctx.fillRect(midX-tw/2-3,midY-9,tw+6,12);
+    ctx.fillStyle=col; ctx.textAlign='center'; ctx.fillText(glbl,midX,midY);
+
+    // ── Restraint band strip ─────────────────────────
+    // Restraint band background for this segment
+    ctx.fillStyle=fill;
+    ctx.fillRect(x1+1,stripTop+1,x2-x1-2,stripH+2);
+
+    if(seg.r.type==='Encasement'){
+      // Solid fill + label
+      ctx.fillStyle=col+'40';
+      ctx.fillRect(x1+1,stripTop+1,x2-x1-2,stripH+2);
+      ctx.strokeStyle=col; ctx.lineWidth=1.5;
+      ctx.strokeRect(x1+1,stripTop+1,x2-x1-2,stripH+2);
+      if(x2-x1>30){
+        ctx.fillStyle=col; ctx.font='bold 8px Nunito Sans,sans-serif'; ctx.textAlign='center';
+        ctx.fillText('ENC',xp((seg.chStart+seg.chEnd)/2),stripTop+stripH/2+4);
+      }
+    } else if(seg.r.type!=='None'&&seg.r.type!=='Special'){
+      // Draw individual tick marks for TS and BH at their chainage positions
+      const isTS=seg.r.type==='Trenchstop';
+      seg.locations.forEach(loc=>{
+        const lx=xp(loc.ch);
+        ctx.fillStyle=col;
+        const mw=isTS?3:5;
+        ctx.fillRect(lx-mw/2,stripTop+2,mw,stripH-2);
+        // Vertical tick from pipe down to band
+        ctx.beginPath(); ctx.moveTo(lx,yp(loc.inv)); ctx.lineTo(lx,stripTop);
+        ctx.strokeStyle=col+'66'; ctx.lineWidth=1; ctx.setLineDash([3,3]);
+        ctx.stroke(); ctx.setLineDash([]);
+      });
+      // Label above if room
+      if(seg.locations.length>0&&x2-x1>40){
+        const lbl=isTS?'TS':'BH';
+        ctx.fillStyle=col; ctx.font='bold 8px Nunito Sans,sans-serif'; ctx.textAlign='center';
+        ctx.fillText(`${lbl}×${seg.locations.length}`,xp((seg.chStart+seg.chEnd)/2),stripTop-3);
+      }
+    } else if(seg.r.type==='Special'){
+      ctx.fillStyle='rgba(124,58,237,0.2)';
+      ctx.fillRect(x1+1,stripTop+1,x2-x1-2,stripH+2);
+      ctx.strokeStyle='#7c3aed'; ctx.lineWidth=1.5;
+      ctx.strokeRect(x1+1,stripTop+1,x2-x1-2,stripH+2);
+      if(x2-x1>40){
+        ctx.fillStyle='#7c3aed'; ctx.font='bold 8px Nunito Sans,sans-serif'; ctx.textAlign='center';
+        ctx.fillText('SPEC.',xp((seg.chStart+seg.chEnd)/2),stripTop+stripH/2+4);
+      }
+    }
+
+    // Segment boundary ticks in band
+    ctx.strokeStyle='#D9D9D7'; ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(x1,stripTop);ctx.lineTo(x1,stripTop+stripH+4);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(x2,stripTop);ctx.lineTo(x2,stripTop+stripH+4);ctx.stroke();
+  });
+
+  // Grade break markers on pipe line
+  pts.forEach((pt,i)=>{
+    const px=xp(pt.ch), py=yp(pt.inv);
+    ctx.beginPath(); ctx.arc(px,py,4,0,Math.PI*2);
+    ctx.fillStyle='#FFFFFF'; ctx.fill();
+    ctx.strokeStyle='#527FC0'; ctx.lineWidth=2; ctx.stroke();
+    // Chainage + invert label for first and last
+    if(i===0||i===pts.length-1){
+      const lbl=`Ch ${pt.ch.toFixed(1)}\nIL ${pt.inv.toFixed(3)}`;
+      ctx.font='bold 8px Nunito Sans,sans-serif';
+      ctx.fillStyle='rgba(255,255,255,0.9)';
+      const anchor=i===0?'left':'right';
+      ctx.textAlign=anchor;
+      const offset=i===0?8:-8;
+      ctx.fillRect(px+(i===0?5:-105),py-22,100,13);
+      ctx.fillStyle=i===0?'#182C69':'#182C69';
+      ctx.fillText(`Ch ${pt.ch.toFixed(1)} · IL ${pt.inv.toFixed(3)}m`,px+offset,py-12);
+    }
+  });
+
+  // Band strip outer border
+  ctx.strokeStyle='#D9D9D7'; ctx.lineWidth=1;
+  ctx.strokeRect(pad.left,stripTop,pw,stripH+4);
+  ctx.fillStyle='#6B7280'; ctx.font='8px Nunito Sans,sans-serif'; ctx.textAlign='right';
+  ctx.fillText('Restraint:',pad.left-3,stripTop+stripH/2+4);
+
+  // Chart info
+  const totalR=segments.reduce((s,seg)=>s+seg.count,0);
+  document.getElementById('chart-info').textContent=
+    `${segments.length} segments · ${totalR} restraint${totalR!==1?'s':''} placed`;
+}
+
+// ═══════════════════════════════════════════════
+// EXPORT CSV
+// ═══════════════════════════════════════════════
+function exportCSV(){
+  const hdr=['Seg','Type','Chainage (m)','Invert RL (m)','Grade (%)','Spacing (m)','Notes'];
+  const rows=[];
+  _segments.forEach(seg=>{
+    if(seg.r.type==='None'){
+      rows.push([seg.no,'None',seg.chStart.toFixed(3)+'–'+seg.chEnd.toFixed(3),'—',seg.grade.toFixed(2),'—','No restraint']);
+    } else if(seg.r.type==='Encasement'){
+      rows.push([seg.no,'Encasement (continuous)',seg.chStart.toFixed(3)+'–'+seg.chEnd.toFixed(3),'—',seg.grade.toFixed(2),'—',`${seg.len.toFixed(1)}m encasement`]);
+      seg.locations.forEach((loc,li)=>rows.push([seg.no,'Bulkhead',loc.ch.toFixed(3),loc.inv.toFixed(3),seg.grade.toFixed(2),loc.spacing.toFixed(1),`Bulkhead ${li+1}`]));
+    } else if(seg.r.type==='Special'){
+      rows.push([seg.no,'Special Design',seg.chStart.toFixed(3)+'–'+seg.chEnd.toFixed(3),'—',seg.grade.toFixed(2),'—','Grade>50%']);
+    } else {
+      seg.locations.forEach((loc,li)=>rows.push([seg.no,seg.r.type,loc.ch.toFixed(3),loc.inv.toFixed(3),seg.grade.toFixed(2),loc.spacing.toFixed(1),`${seg.r.type} ${li+1}`]));
+    }
+  });
+  const csv=[hdr,...rows].map(r=>r.join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  a.download='restraint_schedule.csv';
+  a.click();
+}
+
+// ═══════════════════════════════════════════════
+// SAMPLE DATA
+// ═══════════════════════════════════════════════
+function loadSample(){
+  document.getElementById('pipeInput').value=
+`0, 95.400
+45, 93.900
+80, 90.200
+105, 87.500
+140, 84.100
+175, 81.200
+220, 78.400
+265, 76.800
+300, 75.200`;
+}
+
+// ═══════════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════════
+function switchTab(id,el){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById(id).classList.add('active');
+  if(id==='chart-pane'&&_segments.length>0) requestAnimationFrame(()=>renderChart(_segments,_restraints,_breakPts));
+}
+function setStatus(msg,err=false){
+  const el=document.getElementById('status');
+  el.textContent=msg; el.style.color=err?'var(--cmp-red)':'#6B7280';
+}
+function fmt(n){return Math.round(n).toLocaleString();}
+function niceStep(r){const p=Math.pow(10,Math.floor(Math.log10(r)));const f=r/p;return f<1.5?p:f<3?2*p:f<7?5*p:10*p;}
+window.addEventListener('resize',()=>{if(_segments.length>0)renderChart(_segments,_restraints,_breakPts);});
+</script>
+</body>
+</html>
